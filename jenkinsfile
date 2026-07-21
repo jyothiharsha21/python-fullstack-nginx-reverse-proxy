@@ -1,0 +1,45 @@
+pipeline{
+    agent any
+    environment{
+        DOCKER_REPO = "jyothiharsha05/fullstackapp"
+    }
+    stages{
+        stage("code"){
+            steps{
+                git branch: 'main', url: 'https://github.com/jyothiharsha21/python-fullstack-nginx-reverse-proxy.git'
+            }
+        }
+        stage('Build Docker images'){
+            steps{
+                sh 'docker-compose build'
+            }
+        }
+        stage('Tag images'){
+            steps{
+                sh '''
+                docker tag fullstackapplication_nginx jyothiharsha05/fullstack:nginx
+                docker tag fullstackapplication_frontend jyothiharsha05/fullstack:frontend
+                docker tag fullstackapplication_backend jyothiharsha05/fullstack:backend
+                '''
+            }
+        }
+        stage('Push images'){
+            steps{
+                script{
+                    withDockerRegistry(credentialsId: 'dockerhub') {
+                    sh '''
+                    docker push jyothiharsha05/fullstack:nginx
+                    docker push jyothiharsha05/fullstack:frontend
+                    docker push jyothiharsha05/fullstack:backend
+                    '''
+                    }
+                }
+            }
+        }
+        stage("deploy"){
+            steps{
+                sh 'docker-compose up -d'
+            }
+        }
+    }
+}
